@@ -101,15 +101,21 @@ Open `notebooks/serving_benchmark_colab.ipynb` in Colab with a GPU runtime. The 
 
 Edit `CONFIGS` to change models and server flags. Each result file stores the GPU model, model name and server arguments.
 
-### 2. Local baseline (Ollama)
+### 2. Other OpenAI-compatible servers (for example Ollama)
+
+The tools work with any OpenAI-compatible endpoint. For Ollama, use a model build that does
+not emit reasoning text:
 
 ```bash
-ollama pull qwen3:4b
 OLLAMA_NUM_PARALLEL=8 ollama serve
 
-python src/loadtest.py     --base-url http://localhost:11434 --model qwen3:4b --label ollama_qwen3-4b
-python src/quality_eval.py --base-url http://localhost:11434 --model qwen3:4b --label ollama_qwen3-4b
+python src/loadtest.py     --base-url http://localhost:11434 --model MODEL_TAG --label my_ollama_run
+python src/quality_eval.py --base-url http://localhost:11434 --model MODEL_TAG --label my_ollama_run
 ```
+
+Check that completion tokens per request are well below `--max-tokens`. Reasoning builds of
+Qwen3 can spend the whole token budget before the JSON answer appears, which invalidates both
+the speed and the quality results.
 
 ### 3. Against any OpenAI-compatible server
 
@@ -192,6 +198,10 @@ The suite (10 tests) covers dataset determinism and label consistency, JSON extr
 - Results are specific to the tested GPU, driver and engine versions.
 - The gateway is a reference implementation for measuring and learning. It has no authentication, persistence or multi-instance coordination.
 - This repository benchmarks serving behavior. It is not a production inference deployment.
+- An Ollama baseline was attempted and excluded. The `qwen3:4b` build tested (Ollama 0.40.5)
+  always generated reasoning text, and that could not be disabled through the OpenAI-compatible
+  API (`/no_think`, `reasoning_effort` and `think: false` were all tried), so every reply
+  reached the token cap before the answer. Those runs are not reported.
 
 ## Troubleshooting
 
